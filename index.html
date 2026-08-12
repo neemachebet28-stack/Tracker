@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Focus Debt Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="page">
+
+    <header class="masthead">
+      <div class="masthead-title">
+        <h1>Focus Debt Tracker</h1>
+        <p class="tagline">Plan your day's entries. Watch them post in real time.</p>
+      </div>
+      <button type="button" class="btn btn--ghost btn--small" id="notifyBtn">🔔 Enable alerts</button>
+    </header>
+
+    <section class="balance-strip" id="balanceStrip" aria-live="polite">
+      <div class="balance-item">
+        <span class="balance-label">Today's estimated</span>
+        <span class="balance-value" id="totalEstimated">0<small>m</small></span>
+      </div>
+      <div class="balance-item">
+        <span class="balance-label">Today's actual</span>
+        <span class="balance-value" id="totalActual">0<small>m</small></span>
+      </div>
+      <div class="balance-item balance-item--debt">
+        <span class="balance-label">Focus debt</span>
+        <span class="balance-value" id="totalDebt">0<small>m</small></span>
+      </div>
+    </section>
+
+    <!-- Plan / add activity -->
+    <section class="ledger-card" id="entryCard">
+      <h2 class="section-label">Plan an entry</h2>
+      <form id="taskForm" class="entry-form" novalidate>
+        <div class="field">
+          <label for="taskName">Activity</label>
+          <input type="text" id="taskName" name="taskName" placeholder="e.g. Read chapter 4" autocomplete="off" required>
+        </div>
+        <div class="field field--narrow">
+          <label for="taskTime">Time</label>
+          <input type="time" id="taskTime" name="taskTime" required>
+        </div>
+        <div class="field field--narrow">
+          <label for="taskEstimate">Est. (min)</label>
+          <input type="number" id="taskEstimate" name="taskEstimate" min="1" step="1" placeholder="30" required>
+        </div>
+        <button type="submit" class="btn btn--primary" id="addBtn">Add to schedule</button>
+      </form>
+      <p class="field-error" id="formError" role="alert"></p>
+      <p class="field-hint">Leave the time as-is to start right away, or set a later time to be reminded and auto-started.</p>
+    </section>
+
+    <!-- Active timer -->
+    <section class="ledger-card ledger-card--timer hidden" id="timerCard">
+      <h2 class="section-label">In progress</h2>
+      <div class="timer-row">
+        <div class="timer-task">
+          <span class="timer-task-name" id="activeTaskName">—</span>
+          <span class="timer-task-estimate" id="activeTaskEstimate">estimated 0m</span>
+        </div>
+        <div class="timer-display" id="timerDisplay">00:00</div>
+      </div>
+      <p class="time-up-banner hidden" id="timeUpBanner" role="alert">
+        ⏰ Time's up. Wrap up now, or keep going knowingly — the alarm will stay quiet once muted.
+      </p>
+      <div class="timer-controls">
+        <button type="button" class="btn btn--ghost" id="pauseBtn">Pause</button>
+        <button type="button" class="btn btn--ghost hidden" id="muteBtn">Mute alarm</button>
+        <button type="button" class="btn btn--stop" id="stopBtn">Stop &amp; log</button>
+      </div>
+    </section>
+
+    <!-- Today's schedule -->
+    <section class="ledger-card">
+      <div class="ledger-header">
+        <h2 class="section-label">Today's schedule</h2>
+      </div>
+      <div class="schedule-table" id="scheduleTable">
+        <div id="scheduleRows"></div>
+        <p class="empty-state" id="scheduleEmpty">Nothing planned yet. Add your first entry above.</p>
+      </div>
+    </section>
+
+    <!-- Ledger (completed) -->
+    <section class="ledger-card">
+      <div class="ledger-header">
+        <h2 class="section-label">Ledger (posted today)</h2>
+        <button type="button" class="btn btn--text" id="resetBtn">Clear all</button>
+      </div>
+      <div class="ledger-table" id="ledgerTable">
+        <div class="ledger-row ledger-row--head" aria-hidden="true">
+          <span>Task</span>
+          <span>Est.</span>
+          <span>Actual</span>
+          <span>Debt</span>
+        </div>
+        <div id="ledgerRows"></div>
+        <p class="empty-state" id="emptyState">No entries posted yet.</p>
+      </div>
+    </section>
+
+    <!-- Closing statement -->
+    <section class="closing-statement">
+      <h2 class="section-label section-label--light">Closing statement · today</h2>
+      <div class="statement-grid">
+        <div class="statement-item">
+          <span class="statement-value" id="statPlanned">0</span>
+          <span class="statement-label">Planned</span>
+        </div>
+        <div class="statement-item">
+          <span class="statement-value" id="statCompleted">0</span>
+          <span class="statement-label">Completed</span>
+        </div>
+        <div class="statement-item">
+          <span class="statement-value" id="statMissed">0</span>
+          <span class="statement-label">Missed</span>
+        </div>
+        <div class="statement-item">
+          <span class="statement-value" id="statOnTime">—</span>
+          <span class="statement-label">On-time starts</span>
+        </div>
+      </div>
+      <div class="score-row">
+        <div class="score-bar-track">
+          <div class="score-bar-fill" id="scoreBar" style="width: 0%;"></div>
+        </div>
+        <div class="score-readout">
+          <span class="score-value" id="scoreValue">—</span>
+          <span class="score-tier" id="scoreTier">Not enough data yet</span>
+        </div>
+      </div>
+      <p class="score-footnote">Score = 60% on-time starts + 40% estimate accuracy, measured across today's planned entries.</p>
+    </section>
+
+    <p class="footnote">Alerts and auto-start only work while this tab stays open in your browser. Data is stored only on this device (localStorage).</p>
+
+  </div>
+
+<script src="app.js"></script>
+</body>
+</html>
